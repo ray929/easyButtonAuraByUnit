@@ -262,8 +262,11 @@ if WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE then
         --    按钮定位走 actionName；auraSpellID 只能写死 buff ID（名字索引里查不到 buff 名），
         --    升 Rank 后靠 `specs[specID].auraSeen` 缓存按 auraName 补真身 ID
         --    （这两个角色的缓存里已分别记到 8076 / 8072，实测印证）。
-        -- ⚠️ 其它图腾（治疗之泉 / 法力之泉 / 风之优雅 / 灼热 / 抗性…）存档里没有绑定记录，
-        --    没有实证 ID 就不猜——挂一次让脱战扫描记下，再把 `/babu scan` 或存档发我。
+        -- ⚠️ 其它图腾（治疗之泉 5672 / 法力之泉 5677 / 火舌图腾 8230）：buff 侧 ID 已在
+        --    auraSeen 里实证到（2026-11-22），但【施放端仍缺证据】——图腾族的 auraName 与
+        --    actionName 不同名，按钮定位要的是动作条上那个技能的确切名字，而 auraSeen 只记 buff 名。
+        --    要收编：先挂一次图腾，脱战后 `/babu scan`，或直接给出按钮上的技能名。
+        --    风之优雅 / 灼热 / 抗性图腾连 buff ID 都还没实证。
         -- ⚠️ 加在表尾：启停按 ipairs 序号存档（specs[specID].presets[key]），中途插入会错位。
         -- ⚠️ `overlayOnly = true`（2026-11-12）：图腾 buff 没有持续时间，只画「存在标记」
         --    （绿色柔光，CDMButtonAuras 同款），不挂倒计时框与层数。标记显示在【动作条上的
@@ -324,6 +327,72 @@ if WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE then
           actionName = "扫击", actionSpellID = 1822, unit = "target", filter = "HARMFUL|PLAYER" },
         { class = "DRUID", auraName = "狂怒", auraSpellID = 5229,
           actionName = "狂怒", actionSpellID = 5229 },
+
+        -- 2026-11-22 收编（读全 12 个角色存档 WTF/Account/RAY0929/95/*/SavedVariables + auraSeen 实证 ID）
+        -- ① 前两条来自角色「德-父」的真实使用记录：
+        --    驱毒术 2893 = learned（自身 buff，扫描要求有时限 + 动作条有同名按钮，两关都过了）；
+        --    割伤 1328617 = list 手动绑定（auraID == bindSpell，德鲁伊流血增伤减益）。
+        --    ⚠️ 割伤在 auraSeen 里查不到是正常的：目标减益活到战斗结束，脱战扫描永远赶不上
+        --       （见 docs「目标减益永远学不到」），它的实证来源是用户自己存下的那条绑定。
+        --    ⚠️ 手动绑定是 player + target 双路展开，预设一条只能锁一个单位 → 割伤必须显式 target，
+        --       否则锁在玩家增益通道上永远不命中。
+        -- ② 三条德鲁伊形态：光环 ID == 施放 ID，两者都在 auraSeen 里有记录；
+        --    形态光环无持续时间（变形状态本身就是开关）→ overlayOnly，只画存在标记。
+        -- ③ 其余是 auraSeen 里记到真实光环 ID、且动作条上有对应技能按钮的「目标减益 / 常驻光环」。
+        --    这类技能在永恒里光环名 == 施放名，所以 auraName 直接用客户端给出的本地化名
+        --    （auraSeen 的键），actionName 同名 → 按钮定位走名字，跨 Rank 有效；
+        --    auraSpellID 写的是观测到的各 Rank ID，只作名字展开失败时的兜底。
+        --    ⚠️ 这批本机无法验证（现有角色只覆盖德鲁伊 / 牧师 / 萨满），若某条在本客户端不产生
+        --       光环，表现是「勾着不显示」，删掉那一条即可。
+        -- ⚠️ 加在表尾：启停按 ipairs 序号存档（specs[specID].presets[key]），中途插入会错位。
+        { class = "DRUID", auraName = "驱毒术", auraSpellID = 2893,
+          actionName = "驱毒术", actionSpellID = 2893 },
+        { class = "DRUID", auraName = "割伤", auraSpellID = 1328617,
+          actionName = "割伤", actionSpellID = 1328617, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "DRUID", auraName = "猎豹形态", auraSpellID = 768,
+          actionName = "猎豹形态", actionSpellID = 768, overlayOnly = true },
+        { class = "DRUID", auraName = "熊形态", auraSpellID = 5487,
+          actionName = "熊形态", actionSpellID = 5487, overlayOnly = true },
+        { class = "DRUID", auraName = "水栖形态", auraSpellID = 1066,
+          actionName = "水栖形态", actionSpellID = 1066, overlayOnly = true },
+
+        { class = "PRIEST", auraName = "神圣之灵", auraSpellID = 14752,
+          actionName = "神圣之灵", actionSpellID = 14752 },
+
+        { class = "SHAMAN", auraName = "冰霜震击", auraSpellID = 8056,
+          actionName = "冰霜震击", actionSpellID = 8056, unit = "target", filter = "HARMFUL|PLAYER" },
+
+        -- 常驻光环（无持续时间）→ overlayOnly：只用来确认「开着没有」，不挂倒计时框
+        { class = "PALADIN", auraName = "虔诚光环", auraSpellID = { 10290, 643, 10291, 1032 },
+          actionName = "虔诚光环", actionSpellID = 10290, overlayOnly = true },
+        { class = "PALADIN", auraName = "惩罚光环", auraSpellID = { 7294, 10298 },
+          actionName = "惩罚光环", actionSpellID = 7294, overlayOnly = true },
+
+        { class = "HUNTER", auraName = "猎人印记", auraSpellID = { 1130, 14323, 14324, 14325 },
+          actionName = "猎人印记", actionSpellID = 1130, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "HUNTER", auraName = "毒蛇钉刺", auraSpellID = { 1978, 13549, 13550, 13551 },
+          actionName = "毒蛇钉刺", actionSpellID = 1978, unit = "target", filter = "HARMFUL|PLAYER" },
+
+        { class = "WARRIOR", auraName = "雷霆一击", auraSpellID = { 6343, 8198, 8204 },
+          actionName = "雷霆一击", actionSpellID = 6343, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARRIOR", auraName = "破甲攻击", auraSpellID = { 7386, 7405 },
+          actionName = "破甲攻击", actionSpellID = 7386, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARRIOR", auraName = "撕裂", auraSpellID = { 772, 6546 },
+          actionName = "撕裂", actionSpellID = 772, unit = "target", filter = "HARMFUL|PLAYER" },
+
+        { class = "MAGE", auraName = "寒冰箭", auraSpellID = { 837, 7322, 8406 },
+          actionName = "寒冰箭", actionSpellID = 837, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "MAGE", auraName = "火球术", auraSpellID = { 145, 3140 },
+          actionName = "火球术", actionSpellID = 145, unit = "target", filter = "HARMFUL|PLAYER" },
+
+        { class = "WARLOCK", auraName = "腐蚀术", auraSpellID = { 172, 6222, 6223 },
+          actionName = "腐蚀术", actionSpellID = 172, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARLOCK", auraName = "献祭", auraSpellID = { 1094, 707, 2941 },
+          actionName = "献祭", actionSpellID = 1094, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARLOCK", auraName = "痛苦灾祸", auraSpellID = { 980, 1014, 6217 },
+          actionName = "痛苦灾祸", actionSpellID = 980, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARLOCK", auraName = "元素诅咒", auraSpellID = { 440892 },
+          actionName = "元素诅咒", actionSpellID = 440892, unit = "target", filter = "HARMFUL|PLAYER" },
     }
     return
 end
