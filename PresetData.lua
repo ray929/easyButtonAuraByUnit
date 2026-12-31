@@ -5,8 +5,8 @@
 --   · 正式服（Mainline）表 = 上游 ActionbarEnhanced 移植的精选条目（武器附魔 / 毒药 / 误导 /
 --     宠物 / 种族 / 嗜血家族……）+ 2026-11-11 从 EllesmereUI_BuffPresets 的 RETAIL_PRESETS
 --     整段导入的全量目录（每职业减伤 / 团队冷却 / 外部保命 / 治疗增益 / 爆发 / 移动 / 辅助）。
---   · 永恒（非 Mainline）表 = 玩家存档实测收编的 32 条 + 从 EllesmereUI_BuffPresets 的
---     ForeverCatalogue() 导入的 54 条。
+--   · 永恒（非 Mainline）表 = 玩家存档实测收编的 79 条 + 从 EllesmereUI_BuffPresets 的
+--     ForeverCatalogue() 导入的 54 条（2026-12-31：合计 133 条）。
 -- 导入块由脚本离线生成（.temp/gen_block.lua），未手工抄写 ID。
 -- 运行时按当前职业过滤（class = nil 的条目任何职业都生效，靠 IsPlayerSpell 自动筛选种族技能）；
 -- 每条预设可在配置窗口（/babu）的「预设」区逐条启用/禁用（专精级存档）。
@@ -61,7 +61,7 @@ if not B then return end
 -- （石化武器、火舌武器，都是武器灌注、走附魔通道；大地之力图腾、石肤图腾，buff 名与施放名不同；
 -- 烈焰震击·目标减益）/ 种族 6 条（血性狂暴·兽人、感知·人类、食尸·亡灵、石像形态·矮人、
 -- 艾露恩之光·暗夜精灵、影遁·暗夜精灵）/ 各职业常驻增益 13 条。
--- 合计 50 条精选 + 54 条导入 = 104 条。
+-- 合计 50 条精选 + 54 条导入 = 104 条（此后多轮收编持续追加，2026-12-31 为 79 条精选 + 54 条导入 = 133 条）。
 -- 名字均为该客户端给出的本地化名（缺名字的旧条目按客户端物品库交叉核对：圣典：渐隐术 /
 -- 圣典：恢复 / 圣典：心灵之火 / 圣典：暗言术：痛 / EllesmereUI 的 Power Word 两条）。
 -- ⚠️ 名字驱动：auraName 才是匹配键，auraSpellID / actionSpellID 只是「观察到那一级」的 ID，
@@ -393,6 +393,51 @@ if WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE then
           actionName = "痛苦灾祸", actionSpellID = 980, unit = "target", filter = "HARMFUL|PLAYER" },
         { class = "WARLOCK", auraName = "元素诅咒", auraSpellID = { 440892 },
           actionName = "元素诅咒", actionSpellID = 440892, unit = "target", filter = "HARMFUL|PLAYER" },
+
+        -- 2026-12-31 收编（读全 Forever 存档 WTF/Account/RAY0929/95/*/SavedVariables/easyButtonAuraByUnit.lua
+        -- 的 learned 自动学习 + list 手动绑定，与既有预设比对后新增 9 条；其余存档条目均已被旧预设覆盖）
+        -- 战士 WARRIOR（角色「爷爷-爱你」，亡灵战士）：
+        --   挫志怒吼 1160 / 断筋 1715 来自手动绑定（list，auraID == 施放 ID）——都是挂在【敌对目标】身上的
+        --     减益（挫志怒吼降攻强、断筋减速）；手动绑定本身双路展开，预设一条只能锁一个单位 →
+        --     必须显式写 unit="target" + filter="HARMFUL|PLAYER"。auraSpellID 数组 = 全角色 auraSeen
+        --     观测到的各级 rank（1160 入门 + 6190/11554/11555/11556/13730 高级）。
+        --   盾牌格挡 2565 来自自动学习（learned，unit=player）——自身增益（5 秒）→ 默认 player + HELPFUL。
+        --   血性狂暴 29131（buff）/ 2687（施放）来自手动绑定：**战士 Bloodrage**，不是兽人种族技能
+        --     Blood Fury（20572）——两者在 zhCN 客户端里同叫「血性狂暴」（2026-12-31 wowhead zhCN 核实），
+        --     所以这里必须写 class=WARRIOR；写成 race=Orc 对亡灵战士（爷爷-爱你）不生效，按名字也覆盖不到
+        --     （IsPresetAvailable 先按 race 过滤，再按名字匹配）。
+        -- 德鲁伊 DRUID（角色「德-父」「爷爷-不想泡茶」）：
+        --   血袭 9007 / 突袭 9005 来自手动绑定：突袭（Pounce）留下的流血减益「血袭」（Pounce Bleed）——
+        --     auraName 与 actionName 不同名（光环名「血袭」、施放名「突袭」），按钮定位走 actionName；
+        --     挂在敌方目标 → unit="target" + filter="HARMFUL|PLAYER"。
+        --   野性成长 408120 来自自动学习（unit=player）：自身增益 → 默认 player + HELPFUL；
+        --     auraSpellID 带 auraSeen 里观测到的另一级 1238214。
+        --   纠缠根须 9852 来自自动学习（unit=target）：定身减益 → unit="target" + HARMFUL|PLAYER；
+        --     auraSpellID 带 auraSeen 里观测到的另一级 12747。
+        -- 巨魔种族（角色「爷爷-喝不下」，巨魔萨满）：
+        --   极速再生 1260270、狂暴 20554 来自自动学习（unit=player）——都是【巨魔种族天赋】
+        --     （Rapid Regeneration / Berserking；ForeverLevelingBiS 数据表 + wowhead 核实）→ 必须写 race="Troll"。
+        -- ⚠️ 加在表尾：启停按 ipairs 序号存档（specs[specID].presets[key]），中途插入会错位。
+        { class = "WARRIOR", auraName = "挫志怒吼", auraSpellID = { 1160, 6190, 11554, 11555, 11556, 13730 },
+          actionName = "挫志怒吼", actionSpellID = 1160, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARRIOR", auraName = "断筋", auraSpellID = { 1715, 7372 },
+          actionName = "断筋", actionSpellID = 1715, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "WARRIOR", auraName = "盾牌格挡", auraSpellID = 2565,
+          actionName = "盾牌格挡", actionSpellID = 2565 },
+        { class = "WARRIOR", auraName = "血性狂暴", auraSpellID = 29131,
+          actionName = "血性狂暴", actionSpellID = 2687 },
+
+        { class = "DRUID", auraName = "血袭", auraSpellID = 9007,
+          actionName = "突袭", actionSpellID = 9005, unit = "target", filter = "HARMFUL|PLAYER" },
+        { class = "DRUID", auraName = "野性成长", auraSpellID = { 408120, 1238214 },
+          actionName = "野性成长", actionSpellID = 408120 },
+        { class = "DRUID", auraName = "纠缠根须", auraSpellID = { 9852, 12747 },
+          actionName = "纠缠根须", actionSpellID = 9852, unit = "target", filter = "HARMFUL|PLAYER" },
+
+        { race = "Troll", auraName = "极速再生", auraSpellID = 1260270,
+          actionName = "极速再生", actionSpellID = 1260270 },
+        { race = "Troll", auraName = "狂暴", auraSpellID = 20554,
+          actionName = "狂暴", actionSpellID = 20554 },
     }
     return
 end
